@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI與中醫融合教材：全八章核心技術解碼器</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%238a5a00'/%3E%3C/svg%3E">
     <style>
         :root {
             --bg-color: #030914;
@@ -52,7 +53,9 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            min-height: 44px;
         }
+        a.nav-btn { display: flex; align-items: center; text-decoration: none; }
         .nav-btn.active {
             background: linear-gradient(135deg, #0072ff, #00f0ff);
             color: #000;
@@ -144,7 +147,7 @@
         <button class="nav-btn" onclick="switchModule(3)">第3章：抓主症 vs 自注意力機制</button>
         <button class="nav-btn" onclick="switchModule(4)">第4章：流派溯源無監督聚類</button>
         <button class="nav-btn" onclick="switchModule(5)">第5章：方劑君臣佐使圖論網絡</button>
-        <button class="nav-btn" onclick="switchModule(6)">第6章：針灸 AR+AI 電流拓撲</button>
+        <a class="nav-btn" href="yizhu/index.html">第6章：醫塾實境</a>
         <button class="nav-btn" onclick="switchModule(7)">第7章：24小時營衛算法調度</button>
         <button class="nav-btn" onclick="switchModule(8)">第8章：智慧中藥無人供應鏈</button>
     </div>
@@ -179,7 +182,6 @@
         let ch3_case = 'stasis';
         let ch4_k = 2;
         let ch5_selected = "桂枝 (君)";
-        let ch6_depth = 15;
         let ch7_hour = 6;
         let ch8_speed = 1;
 
@@ -335,33 +337,6 @@
                     });
                 }
             },
-            6: {
-                title: "第6章：中醫針灸腧穴的 AR+AI 虛擬三維教學拓撲",
-                desc: "展示計算機視覺（CV）如何配合 AR 智慧眼鏡精準定位人體『足三里』等關鍵腧穴。畫面動態模擬針刺穿透人體多層組織（皮膚、肌肉層）的深度反饋，並計算針尖觸發經絡生物電傳導時，神經電流的脈衝反饋（得氣感感應）。",
-                formula: "電流物理公式：I(t) = C \\cdot \\frac{dV}{dt} + I_{\\text{ionic}} \\quad [Hodgkin-Huxley 經絡電生理模型]",
-                cot: ["【AR解讀定位】：智慧眼鏡 3D 空間網格精準疊加穴位座標。", "【組織穿透感應】：進針深度實時解算，模擬皮膚與深層肌肉阻抗。", "【得氣神經脈衝】：針尖觸發經絡放電阻抗突變，反饋電生理波形。"],
-                controls: `
-                    <span class="control-label">⚙️ 調節進針深度（深度阻抗感應）：</span>
-                    <div class="slider-group">
-                        <span>10mm</span><input type="range" min="10" max="35" value="15" oninput="ch6_depth=this.value;"><span>35mm</span>
-                    </div>
-                `,
-                render: function() {
-                    ctx.clearRect(0,0,650,520); ctx.fillStyle = '#010511'; ctx.fillRect(0,0,650,520);
-                    ctx.fillStyle = '#e0a9a9'; ctx.fillRect(100, 140, 450, 20); // 皮膚
-                    ctx.fillStyle = '#c26b6b'; ctx.fillRect(100, 160, 450, 240); // 肌肉
-                    // 穴位中心
-                    ctx.fillStyle = 'rgba(0, 240, 255, 0.4)'; ctx.shadowBlur = 20; ctx.shadowColor = 'var(--primary-blue)';
-                    ctx.beginPath(); ctx.arc(325, 280, 25, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
-                    // 針
-                    const needleY = 140 + parseFloat(ch6_depth) * 6;
-                    ctx.strokeStyle = '#d2d6dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(325, 40); ctx.lineTo(325, needleY); ctx.stroke();
-                    if (Math.abs(needleY - 280) < 30) {
-                        ctx.strokeStyle = 'var(--herb-green)'; ctx.lineWidth = 2;
-                        ctx.beginPath(); ctx.moveTo(325, needleY); ctx.lineTo(300, needleY+10); ctx.lineTo(340, needleY+20); ctx.lineTo(325, needleY+35); ctx.stroke();
-                    }
-                }
-            },
             7: {
                 title: "第7章：智慧睡眠與中醫「營衛不和」算法調度系統",
                 desc: "暢想未來智慧手環採集的 24 小時自主神經波形。黃帝內經指出『營行脈中，衛行脈外，晝日行於陽，夜行於陰』。大模型調度算法動態計算營衛交疊係數，在清晨與入睡期自動預警體質陰陽失衡狀態，精準推薦調理方案。",
@@ -417,6 +392,10 @@
         }
 
         function switchModule(chNum) {
+            if (chNum === 6) {
+                window.location.href = "yizhu/index.html";
+                return;
+            }
             activeModule = chNum;
             const data = modulesData[chNum];
             
@@ -440,7 +419,7 @@
             });
 
             if(animId) cancelAnimationFrame(animId);
-            if([1, 2, 6, 7, 8].includes(chNum)) {
+            if([1, 2, 7, 8].includes(chNum)) {
                 const loop = () => { data.render(); animId = requestAnimationFrame(loop); };
                 loop();
             } else {

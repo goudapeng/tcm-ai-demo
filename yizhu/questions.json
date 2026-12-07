@@ -1,0 +1,148 @@
+{
+  "shell": {
+    "academyTitle": "第六章　經絡與外治",
+    "academyLead": "學習路線是學、測、探：青囊學堂，然後是懸壺闖關、杏林漫步。",
+    "learnHeading": "學／青囊學堂",
+    "backToBook": "回八章教材",
+    "backToAcademy": "回青囊學堂",
+    "noScore": "答錯可重試，不扣分，這裡不是正式考核。",
+    "clearPractice": "清除本次練習",
+    "cleared": "本次練習已清除。慣用手的記錄仍留在這台裝置。",
+    "chooseScene": "選擇練習"
+  },
+  "intro": {
+    "title": "岐黃微課",
+    "body": "皇甫謐與《針灸甲乙經》只作文史導入，這裡不出題。章節導師不是診間裡的主治醫師。"
+  },
+  "sections": [
+    {
+      "id": "6-1",
+      "kicker": "6-1 經絡",
+      "title": "十二經循行",
+      "body": "先辨哪一條經與胃對應，再到銅人上找穴。",
+      "href": "demo-a.html#s06",
+      "action": "進入辨經"
+    },
+    {
+      "id": "6-2",
+      "kicker": "6-2 腧穴",
+      "title": "指寸定位",
+      "body": "這一節用指寸。骨度分寸留到正式題庫。指寸提問要等找到足三里之後才出現。",
+      "href": "demo-a.html#s06",
+      "action": "先完成辨經"
+    },
+    {
+      "id": "6-3",
+      "kicker": "6-3 針灸與外治",
+      "title": "指切進針",
+      "body": "押手按住時，刺手才能進針。放開任一指會暫停，進度會留著。",
+      "href": "demo-a.html#s13",
+      "action": "進入雙指練習"
+    }
+  ],
+  "checks": {
+    "examTitle": "測／懸壺闖關",
+    "exploreTitle": "探／杏林漫步",
+    "unwritten": "題庫尚未定稿"
+  },
+  "gates": {
+    "needMeridian": "請先辨認十二經，選對足陽明胃經後，才能到銅人上找穴。",
+    "needPoint": "請先在銅人上找到足三里，才能進入指寸提問。",
+    "backToMeridian": "回到辨經",
+    "backToFigure": "回到銅人"
+  },
+  "scene06": {
+    "title": "辨認十二經",
+    "ask": "哪一條經與胃對應？",
+    "figureIdle": "尚未選擇",
+    "correctId": "ST",
+    "correctReply": "對，這條就是足陽明胃經。",
+    "wrongReply": "你選的是{name}。可以從經脈名稱中的臟腑來想想看，再找一次。",
+    "goFind": "去找足三里",
+    "groups": [
+      {
+        "id": "hand-yin",
+        "label": "手三陰",
+        "items": [
+          { "id": "LU", "name": "手太陰肺經" },
+          { "id": "PC", "name": "手厥陰心包經" },
+          { "id": "HT", "name": "手少陰心經" }
+        ]
+      },
+      {
+        "id": "hand-yang",
+        "label": "手三陽",
+        "items": [
+          { "id": "LI", "name": "手陽明大腸經" },
+          { "id": "TE", "name": "手少陽三焦經" },
+          { "id": "SI", "name": "手太陽小腸經" }
+        ]
+      },
+      {
+        "id": "foot-yin",
+        "label": "足三陰",
+        "items": [
+          { "id": "SP", "name": "足太陰脾經" },
+          { "id": "LR", "name": "足厥陰肝經" },
+          { "id": "KI", "name": "足少陰腎經" }
+        ]
+      },
+      {
+        "id": "foot-yang",
+        "label": "足三陽",
+        "items": [
+          { "id": "ST", "name": "足陽明胃經" },
+          { "id": "GB", "name": "足少陽膽經" },
+          { "id": "BL", "name": "足太陽膀胱經" }
+        ]
+      }
+    ]
+  },
+  "scene07": {
+    "title": "在銅人上找足三里",
+    "ask": "足三里還沒有標出來。轉動銅人，點選代表穴。",
+    "foundAsk": "足三里已經標出來了。可以返回看看其他穴，或按繼續。",
+    "rotate": "拖動銅人或移動滑桿來轉動",
+    "disclaimer": "示意位置，座標待審，不可當作定位標準。",
+    "unnamed": "代表穴",
+    "wrongReply": "這是{name}穴，不是足三里。",
+    "pending": "定位待審，本卡不作為定位標準。",
+    "back": "返回",
+    "next": "繼續",
+    "points": [
+      { "id": "ST8", "name": "頭維", "x": 62, "y": 12, "correct": false },
+      { "id": "ST25", "name": "天樞", "x": 34, "y": 38, "correct": false },
+      { "id": "ST35", "name": "犢鼻", "x": 42, "y": 58, "correct": false },
+      {
+        "id": "ST36",
+        "name": "足三里",
+        "x": 70,
+        "y": 74,
+        "correct": true,
+        "reply": "對，找到足三里了！",
+        "lines": ["足三里", "足陽明胃經", "小腿前外側", "傳統針灸常用", "傳統應用包含胃腸相關病證"]
+      },
+      { "id": "ST41", "name": "解溪", "x": 48, "y": 90, "correct": false }
+    ]
+  },
+  "scene08": {
+    "title": "指寸法",
+    "stem": "足三里在膝下約 3 寸。請用指寸法定位：這一寸要以誰的手指為準？",
+    "placeholder": "對照圖尚未列入本輪。",
+    "retry": "答錯可重試，不扣分。"
+  },
+  "scene13": {
+    "title": "指切進針",
+    "handPrompt": "你慣用哪一隻手進針？",
+    "handRight": "右手",
+    "handLeft": "左手",
+    "techniqueHint": "指切進針時，押手按住，刺手才進針。",
+    "uiHint": "一指按住押手區不放，另一指在刺手區滑動。放開任一指會暫停，進度會留著。",
+    "pressZone": "押手",
+    "needleZone": "刺手",
+    "holding": "按住中",
+    "paused": "已暫停，進度保留。",
+    "done": "好！這次的進針練習完成了。",
+    "settings": { "target": 100, "gain": 1.2 }
+  }
+}
