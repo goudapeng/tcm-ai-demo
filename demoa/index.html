@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>医塾实境 DemoA</title>
+  <style>
+    :root {
+      --bg: #0A1628;
+      --card-bg: #E3EEFB;
+      --card-border: #B9D2F2;
+      --card-text: #13233A;
+      --card-title: #2F5D9A;
+      --gold-core: #FFE896;
+      --gold-btn: #FFBE3C;
+      --wrong: #3DF5D8;
+      --wrong-edge: #03302B;
+      --muted: #8aa0b8;
+      --left-w: 360px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg);
+      color: #e8f0fa;
+      font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+    button { font: inherit; cursor: pointer; border: none; }
+    .hidden { display: none !important; }
+
+    #portraitGate {
+      position: fixed; inset: 0; z-index: 100;
+      display: none;
+      align-items: center; justify-content: center;
+      background: var(--bg);
+      text-align: center; padding: 24px;
+      font-size: 22px; letter-spacing: 0.08em;
+    }
+    body.portrait #portraitGate { display: flex; }
+    body.portrait #app { display: none; }
+
+    #app {
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+    }
+
+    .stage {
+      flex: 1; min-height: 0;
+      position: relative;
+      display: none;
+    }
+    .stage.active { display: flex; }
+
+    /* 開場：完整顯示，兩側深藍 */
+    #stage-open {
+      align-items: center; justify-content: center;
+      background: var(--bg);
+    }
+    #openVideo {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      background: var(--bg);
+    }
+    .open-skip {
+      position: absolute; right: 16px; bottom: 16px;
+      background: rgba(10, 22, 40, 0.75);
+      color: #dce8f8;
+      border: 1px solid #35506e;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    /* 左欄 + 右側主畫面 */
+    .split {
+      width: 100%; height: 100%;
+      display: grid;
+      grid-template-columns: var(--left-w) 1fr;
+    }
+    .left {
+      display: flex; flex-direction: column;
+      gap: 10px;
+      padding: 12px 12px 10px;
+      background: #081422;
+      border-right: 1px solid #1c334d;
+      min-width: 0;
+    }
+    .progress {
+      font-size: 13px; color: var(--muted);
+    }
+    .doctor-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--card-text);
+      min-height: 72px;
+    }
+    .doctor-head {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 6px;
+    }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(145deg, #9ec0ea, #2F5D9A);
+      flex-shrink: 0;
+    }
+    .doctor-title {
+      font-size: 13px; font-weight: 700; color: var(--card-title);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ai-tag {
+      font-size: 10px; background: var(--card-title); color: #fff;
+      border-radius: 4px; padding: 1px 5px;
+    }
+    .doctor-line {
+      font-size: 14px; line-height: 1.45;
+    }
+    .voice-hint {
+      margin-top: 6px; font-size: 11px; color: #5b7390;
+    }
+    .content-area {
+      flex: 1; min-height: 0; overflow: auto;
+    }
+    .ask-bar {
+      height: 44px; min-height: 44px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: #d7e7fb;
+      color: #1a3558;
+      border: 2px solid #9fc0e8;
+      font-size: 13px;
+    }
+    .ask-bar.bright { border-color: #5b9ae0; box-shadow: 0 0 0 1px #5b9ae0; }
+    .ask-bar .mic {
+      margin-left: auto;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #2F5D9A; color: #fff;
+      display: grid; place-items: center; font-size: 11px;
+    }
+
+    .main {
+      position: relative;
+      min-width: 0;
+      background: #06101d;
+      overflow: hidden;
+    }
+    .main-media {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .main-media.contain { object-fit: contain; background: var(--bg); }
+    .main-label {
+      position: absolute; left: 12px; top: 12px;
+      font-size: 12px; color: #c7d8ec;
+      background: rgba(6,16,29,0.55);
+      padding: 4px 8px; border-radius: 6px;
+    }
+    .main-hint {
+      position: absolute; left: 12px; bottom: 12px;
+      font-size: 12px; color: #9eb4cc;
+    }
+    .next-btn {
+      position: absolute; right: 14px; bottom: 14px;
+      min-width: 148px; height: 44px;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 14px; font-weight: 600;
+      background: #3a4758; color: #a9b6c6;
+    }
+    .next-btn.enabled {
+      background: var(--gold-btn);
+      color: #2a1d05;
+      box-shadow: 0 0 18px rgba(255, 190, 60, 0.45);
+    }
+    .next-btn.enabled.flash {
+      animation: goldFlash 1s ease;
+    }
+    @keyframes goldFlash {
+      0%, 100% { filter: brightness(1); }
+      40% { filter: brightness(1.35); }
+    }
+    .next-btn:disabled { cursor: not-allowed; opacity: 0.85; }
+    .replay-btn {
+      position: absolute; left: 14px; bottom: 14px;
+      height: 40px; padding: 0 12px;
+      border-radius: 8px;
+      background: rgba(8,20,34,0.7);
+      border: 1px solid #35506e;
+      color: #d7e5f5;
+      font-size: 13px;
+    }
+
+    /* 十二經脈 */
+    .meridian-groups { display: flex; flex-direction: column; gap: 8px; }
+    .group-label { font-size: 12px; color: #9eb4cc; margin-bottom: 4px; }
+    .meridian-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .meridian-btn {
+      min-height: 44px;
+      border-radius: 8px;
+      background: #102033;
+      border: 1px solid #2a4563;
+      color: #e6eef8;
+      font-size: 12px;
+      padding: 6px 4px;
+      position: relative;
+    }
+    .meridian-btn.wrong {
+      border-color: var(--wrong);
+      box-shadow: inset 0 0 0 1px var(--wrong-edge);
+    }
+    .meridian-btn.correct {
+      border-color: var(--gold-btn);
+      background: #2a2414;
+    }
+    .meridian-btn .mark {
+      position: absolute; top: 3px; right: 5px; font-size: 11px;
+    }
+    .meridian-btn.wrong .mark { color: var(--wrong); }
+    .meridian-btn.correct .mark { color: var(--gold-btn); }
+
+    /* 穴位 */
+    .point-list {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+    .point-btn {
+      min-height: 44px;
+      border-radius: 8px;
+      background: #102033;
+      border: 1px solid #2a4563;
+      color: #dce8f5;
+      font-size: 12px;
+    }
+    .point-btn.seen { border-color: var(--wrong); color: #d7fff8; }
+    .point-btn.correct {
+      border-color: var(--gold-btn);
+      background: #2a2414;
+      color: var(--gold-core);
+    }
+    .acupoint-card {
+      margin-top: 8px;
+      background: #0f2238;
+      border: 1px solid #2d4a6a;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .acupoint-card h3 {
+      font-size: 15px; color: var(--gold-core); margin-bottom: 4px;
+    }
+    .acupoint-card .meta { color: #9eb4cc; font-size: 12px; margin-bottom: 6px; }
+    .view-switch {
+      position: absolute; right: 12px; top: 12px;
+      display: flex; gap: 4px;
+      background: rgba(6,16,29,0.7);
+      border-radius: 8px; padding: 3px;
+    }
+    .view-switch button {
+      min-height: 32px; padding: 0 10px;
+      border-radius: 6px;
+      background: transparent; color: #9eb4cc; font-size: 12px;
+    }
+    .view-switch button.active {
+      background: #1d3a58; color: #fff;
+    }
+
+    /* 場景 09 上下 */
+    #stage-09 {
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+    }
+    .s09-top { flex: 0 0 auto; }
+    .s09-cards {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .opt-card {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #2a4563;
+      background: #0a1628;
+      display: flex; flex-direction: column;
+      min-height: 0;
+    }
+    .opt-card img {
+      flex: 1; min-height: 0;
+      width: 100%;
+      object-fit: cover;
+      object-position: 100% 50%;
+    }
+    .opt-card .cap {
+      padding: 8px;
+      text-align: center;
+      font-size: 15px;
+      background: #0d1c2f;
+    }
+    .opt-card.wrong { border-color: var(--wrong); }
+    .opt-card.correct { border-color: var(--gold-btn); }
+    .opt-card.dim { opacity: 0.45; pointer-events: none; }
+    .opt-card .badge {
+      position: absolute; top: 8px; right: 8px;
+      width: 24px; height: 24px; border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 13px; font-weight: 700;
+      background: rgba(3,48,43,0.85); color: var(--wrong);
+    }
+    .opt-card.correct .badge {
+      background: rgba(42,29,5,0.9); color: var(--gold-btn);
+    }
+    .s09-bottom {
+      display: grid;
+      grid-template-columns: var(--left-w) 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .s09-bottom .next-btn {
+      position: static;
+      justify-self: end;
+    }
+
+    /* 三步驟 */
+    .steps {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .step {
+      border: 1px solid #2a4563;
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #0f2238;
+      opacity: 0.55;
+    }
+    .step.on { opacity: 1; border-color: #4d7aad; }
+    .step.done { opacity: 1; border-color: var(--gold-btn); }
+    .step .n {
+      font-size: 12px; color: var(--gold-btn); margin-bottom: 2px;
+    }
+    .step .t { font-size: 13px; }
+    .step .s { font-size: 12px; color: #9eb4cc; margin-top: 2px; }
+
+    /* AI 面板 */
+    #askPanel {
+      position: absolute; inset: 0; z-index: 40;
+      display: none;
+      background: rgba(0,0,0,0.35);
+    }
+    #askPanel.open { display: block; }
+    .ask-sheet {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: min(420px, 92vw);
+      background: #0c1a2c;
+      border-right: 1px solid #2d4a6a;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ask-sheet h2 {
+      font-size: 16px; color: #e8f0fa;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .ask-close {
+      margin-left: auto;
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: #13253c; color: #fff; font-size: 18px;
+    }
+    .presets { display: flex; flex-direction: column; gap: 6px; }
+    .preset-btn {
+      text-align: left;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #14304d;
+      color: #dce8f5;
+      font-size: 13px;
+    }
+    .chat {
+      flex: 1; min-height: 0; overflow: auto;
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 4px 0;
+    }
+    .bubble {
+      max-width: 92%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      font-size: 13px; line-height: 1.45;
+    }
+    .bubble.user {
+      align-self: flex-end;
+      background: #163a63; color: #eaf3ff;
+    }
+    .bubble.doc {
+      align-self: flex-start;
+      background: #dceafb; color: #13233A;
+    }
+    .disclaimer {
+      font-size: 11px; color: #7f95ad;
+    }
+    .ask-input-row {
+      display: flex; gap: 8px;
+    }
+    .ask-input-row input {
+      flex: 1; min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid #2d4a6a;
+      background: #0a1628;
+      color: #e8f0fa;
+      padding: 0 12px;
+    }
+    .ask-input-row button {
+      min-width: 64px; height: 44px;
+      border-radius: 10px;
+      background: #2F5D9A; color: #fff;
+    }
+
+    /* 尚未交付 */
+    #stage-later {
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      padding: 24px; text-align: center;
+    }
+    #stage-later h1 { font-size: 22px; color: var(--gold-core); }
+    #stage-later p { color: #9eb4cc; max-width: 420px; line-height: 1.6; }
+    .back-link {
+      margin-top: 8px;
+      color: #9ec7f0;
+      text-decoration: none;
+      border: 1px solid #35506e;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    @media (min-width: 900px) {
+      :root { --left-w: 470px; }
+      .next-btn { height: 52px; }
+      .meridian-btn { min-height: 56px; }
+      .opt-card .cap { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="portraitGate">请横置手机</div>
+
+  <div id="app">
+    <!-- 開場 -->
+    <section id="stage-open" class="stage active" aria-label="开场影片">
+      <video id="openVideo" src="media/DemoA_開場.mp4" playsinline controls></video>
+      <button type="button" class="open-skip" id="skipOpen">跳过开场</button>
+    </section>
+
+    <!-- 場景 06 -->
+    <section id="stage-06" class="stage" aria-label="经脉辨识">
+      <div class="split">
+        <aside class="left">
+          <div class="progress">温故一 · 经脉辨识</div>
+          <div class="doctor-card">
+            <div class="doctor-head">
+              <div class="avatar" aria-hidden="true"></div>
+              <div class="doctor-title">主治医师 <span class="ai-tag">AI</span></div>
+            </div>
+            <div class="doctor-line" id="s06Line">请在十二经脉中选出与胃对应的那一条。</div>
+          </div>
+          <div class="content-area" id="s06Menu"></div>
+          <button type="button" class="ask-bar bright" id="s06Ask" data-scene="06">
+            <span>AI｜有问题？随时问我</span>
+            <span class="mic" aria-hidden="true">麦</span>
+          </button>
+        </aside>
+        <div class="main">
+          <img id="s06Img" class="main-media contain" alt="AI数字铜人" src="media/場景06-3_答對.png" />
+          <div class="main-label">AI数字铜人</div>
+          <div class="main-hint">拖动旋转 · 双指缩放</div>
+          <button type="button" class="next-btn" id="s06Next" disabled>选对经脉后继续</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 場景 07 -->
+    <section id="stage-07" class="stage" aria-label="寻找足三里">
+      <div class="split">
+        <aside class="left">
+          <div class="progress">知新一 · 寻找足三里</div>
+          <div class="doctor-card">
+            <div class="doctor-head">
+              <div class="avatar" aria-hidden="true"></div>
+              <div class="doctor-title">主治医师 <span class="ai-tag">AI</span></div>
+            </div>
+            <div class="doctor-line" id="s07Line">你可以转动铜人，看看它经过哪些部位与穴位。请找到我们今天要练习的足三里穴。</div>
+          </div>
+          <div class="content-area">
+            <div class="point-list" id="s07Points"></div>
+            <div class="acupoint-card hidden" id="s07Card"></div>
+            <button type="button" class="preset-btn hidden" id="s07Demo" style="margin-top:8px;width:100%;">请老师指给我看</button>
+          </div>
+          <button type="button" class="ask-bar" id="s07Ask" data-scene="07">
+            <span>AI｜有问题？随时问我</span>
+            <span class="mic" aria-hidden="true">麦</span>
+          </button>
+        </aside>
+        <div class="main">
+          <img id="s07Img" class="main-media contain" alt="铜人" src="media/場景07-1_進場_全身視角.png" />
+          <div class="main-label">AI数字铜人</div>
+          <div class="view-switch" role="group" aria-label="视角">
+            <button type="button" class="active" data-view="full">全身</button>
+            <button type="button" data-view="upper">上身</button>
+            <button type="button" data-view="leg">腿部</button>
+          </div>
+          <div class="main-hint">拖动旋转 · 双指缩放</div>
+          <button type="button" class="next-btn" id="s07Next" disabled>找到足三里后继续</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 場景 08 -->
+    <section id="stage-08" class="stage" aria-label="患者小腿">
+      <div class="split">
+        <aside class="left">
+          <div class="progress">温故二 · 指寸定位法</div>
+          <div class="doctor-card">
+            <div class="doctor-head">
+              <div class="avatar" aria-hidden="true"></div>
+              <div class="doctor-title">主治医师 <span class="ai-tag">AI</span></div>
+            </div>
+            <div class="doctor-line" id="s08Line">正在播放患者小腿影片…</div>
+          </div>
+          <div class="content-area"></div>
+          <button type="button" class="ask-bar" id="s08Ask" data-scene="08">
+            <span>AI｜有问题？随时问我</span>
+            <span class="mic" aria-hidden="true">麦</span>
+          </button>
+        </aside>
+        <div class="main">
+          <video id="s08Video" class="main-media" src="media/S08_患者小腿.mp4" playsinline muted></video>
+        </div>
+      </div>
+    </section>
+
+    <!-- 場景 09 -->
+    <section id="stage-09" class="stage" aria-label="指寸法">
+      <div class="s09-top">
+        <div class="doctor-card">
+          <div class="doctor-head">
+            <div class="avatar" aria-hidden="true"></div>
+            <div class="doctor-title">主治医师 <span class="ai-tag">AI</span></div>
+          </div>
+          <div class="doctor-line" id="s09Line">请选出用指寸法量 3 寸的正确方式。</div>
+        </div>
+      </div>
+      <div class="s09-cards">
+        <button type="button" class="opt-card" data-opt="A">
+          <img src="media/S09_選項A.png" alt="标准测量单位" />
+          <div class="cap">标准测量单位</div>
+          <span class="badge hidden">↻</span>
+        </button>
+        <button type="button" class="opt-card" data-opt="B">
+          <img src="media/S09_選項B.png" alt="医师的手" />
+          <div class="cap">医师的手</div>
+          <span class="badge hidden">↻</span>
+        </button>
+        <button type="button" class="opt-card" data-opt="C">
+          <img src="media/S09_選項C.png" alt="患者的手" />
+          <div class="cap">患者的手</div>
+          <span class="badge hidden">✓</span>
+        </button>
+      </div>
+      <div class="s09-bottom">
+        <button type="button" class="ask-bar" id="s09Ask" data-scene="09">
+          <span>AI｜有问题？随时问我</span>
+          <span class="mic" aria-hidden="true">麦</span>
+        </button>
+        <button type="button" class="next-btn" id="s09Next" disabled>选对方法后继续</button>
+      </div>
+    </section>
+
+    <!-- 場景 10 -->
+    <section id="stage-10" class="stage" aria-label="小腿局部定位">
+      <div class="split">
+        <aside class="left">
+          <div class="progress">知新二 · 小腿局部定位</div>
+          <div class="doctor-card">
+            <div class="doctor-head">
+              <div class="avatar" aria-hidden="true"></div>
+              <div class="doctor-title">主治医师 <span class="ai-tag">AI</span></div>
+            </div>
+            <div class="doctor-line" id="s10Line">不过，找足三里还不能只看这个距离，还要看它和小腿骨头的位置关系。这样才能把足三里的位置认得更清楚。</div>
+            <div class="voice-hint" id="s10Voice">医师语音播放中</div>
+          </div>
+          <div class="content-area">
+            <div style="font-size:13px;color:#9eb4cc;margin-bottom:6px;">足三里怎么找</div>
+            <div class="steps" id="s10Steps">
+              <div class="step" data-step="1">
+                <div class="n">①</div>
+                <div class="t">膝盖下方凹陷处</div>
+                <div class="s">往下量 3 寸（四指）</div>
+              </div>
+              <div class="step" data-step="2">
+                <div class="n">②</div>
+                <div class="t">找到胫骨前缘</div>
+                <div class="s">小腿前面那条骨头的边</div>
+              </div>
+              <div class="step" data-step="3">
+                <div class="n">③</div>
+                <div class="t">从胫骨前缘外开一横指</div>
+                <div class="s">就是足三里</div>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="ask-bar" id="s10Ask" data-scene="10">
+            <span>AI｜有问题？随时问我</span>
+            <span class="mic" aria-hidden="true">麦</span>
+          </button>
+        </aside>
+        <div class="main">
+          <video id="s10Video" class="main-media" src="media/S10_小腿定位動畫.mp4" playsinline muted></video>
+          <div class="main-label">患者小腿 · 定位动画</div>
+          <button type="button" class="replay-btn hidden" id="s10Replay">↺ 重看一次</button>
+          <button type="button" class="next-btn hidden" id="s10Next">下一步：准备施针</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 尚未交付 -->
+    <section id="stage-later" class="stage" aria-label="尚未交付">
+      <h1>场景 11–16 的画面与认图尚未交付</h1>
+      <p>画面稿、认图题与医师语音还在制作中。DemoA 可先做到场景 10。双指进针原型需等素材齐备后再接。</p>
+      <a class="back-link" href="../index.html">返回核心技术解码器</a>
+    </section>
+
+    <!-- AI 問答面板 -->
+    <div id="askPanel" aria-hidden="true">
+      <div class="ask-sheet" role="dialog" aria-label="问问主治医师">
+        <h2>问问主治医师 <span class="ai-tag">AI</span>
+          <button type="button" class="ask-close" id="askClose" aria-label="关闭">✕</button>
+        </h2>
+        <div class="presets" id="askPresets"></div>
+        <div class="chat" id="askChat"></div>
+        <p class="disclaimer">回答仅供学习参考；身体不舒服，请找医生面诊。</p>
+        <div class="ask-input-row">
+          <input id="askInput" maxlength="200" placeholder="输入问题，或点上方预设" />
+          <button type="button" id="askSend">送出</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* 繁體註解：檔名用交付名；實體為目前粗剪／畫面稿。不自畫經脈。 */
+    const MEDIA = {
+      open: "media/DemoA_開場.mp4",
+      s06Wrong: "media/場景06-2_答錯.png",
+      s06Right: "media/場景06-3_答對.png",
+      s07Full: "media/場景07-1_進場_全身視角.png",
+      s07Leg: "media/場景07-2_腿部視角.png",
+      s07Dubi: "media/場景07-3_點錯_犢鼻.png",
+      s07St36: "media/場景07-4_點對_足三里.png",
+      s08: "media/S08_患者小腿.mp4",
+      optA: "media/S09_選項A.png",
+      optB: "media/S09_選項B.png",
+      optC: "media/S09_選項C.png",
+      s10: "media/S10_小腿定位動畫.mp4"
+    };
+    function src(key) {
+      return MEDIA[key];
+    }
+
+    const MERIDIANS = [
+      { group: "手三阴", items: ["手太阴肺经", "手厥阴心包经", "手少阴心经"] },
+      { group: "手三阳", items: ["手阳明大肠经", "手少阳三焦经", "手太阳小肠经"] },
+      { group: "足三阳", items: ["足阳明胃经", "足少阳胆经", "足太阳膀胱经"] },
+      { group: "足三阴", items: ["足太阴脾经", "足厥阴肝经", "足少阴肾经"] }
+    ];
+    const ANSWER_06 = "足阳明胃经";
+
+    const POINTS = [
+      { id: "承泣", code: "ST1", brief: "待内容老师审核" },
+      { id: "地仓", code: "ST4", brief: "待内容老师审核" },
+      { id: "天枢", code: "ST25", brief: "待内容老师审核" },
+      { id: "梁丘", code: "ST34", brief: "待内容老师审核" },
+      { id: "犊鼻", code: "ST35", brief: "位于膝盖下方外侧的凹陷中，又称“外膝眼”。传统上常用于膝部病证。" },
+      { id: "足三里", code: "ST36", brief: "位于小腿前外侧，是传统针灸常用穴位之一。传统应用包含胃肠相关病证。" },
+      { id: "丰隆", code: "ST40", brief: "待内容老师审核" },
+      { id: "解溪", code: "ST41", brief: "待内容老师审核" }
+    ];
+
+    const state = {
+      stage: "open",
+      s06Correct: false,
+      s06WrongCount: 0,
+      s06Chosen: null,
+      s07Found: false,
+      s07WrongCount: 0,
+      s07Seen: new Set(),
+      s07View: "full",
+      s09Correct: false,
+      s09WrongHistory: [],
+      askScene: "06",
+      askOpenedOnce: false
+    };
+
+    function isPortrait() {
+      return window.matchMedia("(orientation: portrait)").matches || window.innerHeight > window.innerWidth;
+    }
+    function updateOrientation() {
+      document.body.classList.toggle("portrait", isPortrait());
+    }
+    window.addEventListener("resize", updateOrientation);
+    window.addEventListener("orientationchange", updateOrientation);
+    updateOrientation();
+
+    function showStage(id) {
+      document.querySelectorAll(".stage").forEach((el) => el.classList.remove("active"));
+      const el = document.getElementById("stage-" + id);
+      if (el) el.classList.add("active");
+      state.stage = id;
+      closeAsk();
+    }
+
+    function flashNext(btn) {
+      btn.classList.add("enabled", "flash");
+      setTimeout(() => btn.classList.remove("flash"), 1000);
+    }
+
+    /* ---------- 開場 ---------- */
+    const openVideo = document.getElementById("openVideo");
+    openVideo.src = src("open");
+    function goScene06() {
+      showStage("06");
+      // 進場：用答對圖當銅人底圖但不顯示選中態；先顯示全身構圖
+      document.getElementById("s06Img").src = src("s06Right");
+      document.getElementById("s06Img").style.filter = "saturate(0.35) brightness(0.85)";
+      document.getElementById("s06Line").textContent = "请在十二经脉中选出与胃对应的那一条。";
+      document.getElementById("s06Ask").classList.add("bright");
+      renderMeridians();
+    }
+    openVideo.addEventListener("ended", goScene06);
+    document.getElementById("skipOpen").addEventListener("click", () => {
+      openVideo.pause();
+      goScene06();
+    });
+    openVideo.play().catch(() => {});
+
+    /* ---------- 場景 06 ---------- */
+    function renderMeridians() {
+      const host = document.getElementById("s06Menu");
+      host.innerHTML = "";
+      const wrap = document.createElement("div");
+      wrap.className = "meridian-groups";
+      MERIDIANS.forEach((g) => {
+        const block = document.createElement("div");
+        const lab = document.createElement("div");
+        lab.className = "group-label";
+        lab.textContent = g.group;
+        block.appendChild(lab);
+        const grid = document.createElement("div");
+        grid.className = "meridian-grid";
+        g.items.forEach((name) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "meridian-btn";
+          btn.dataset.name = name;
+          btn.innerHTML = name + '<span class="mark"></span>';
+          if (state.s06Correct && name === ANSWER_06) {
+            btn.classList.add("correct");
+            btn.querySelector(".mark").textContent = "✓";
+          } else if (state.s06Chosen === name && name !== ANSWER_06) {
+            btn.classList.add("wrong");
+            btn.querySelector(".mark").textContent = "↻";
+          }
+          btn.addEventListener("click", () => onPickMeridian(name));
+          grid.appendChild(btn);
+        });
+        block.appendChild(grid);
+        wrap.appendChild(block);
+      });
+      host.appendChild(wrap);
+    }
+
+    function onPickMeridian(name) {
+      if (state.s06Correct) return;
+      state.s06Chosen = name;
+      const line = document.getElementById("s06Line");
+      const img = document.getElementById("s06Img");
+      const next = document.getElementById("s06Next");
+      document.getElementById("s06Ask").classList.remove("bright");
+
+      if (name === ANSWER_06) {
+        state.s06Correct = true;
+        img.src = src("s06Right");
+        img.style.filter = "";
+        line.textContent = "对，这条就是足阳明胃经。接下来，我们一起找足三里。";
+        next.disabled = false;
+        next.textContent = "继续探索穴位";
+        flashNext(next);
+      } else {
+        state.s06WrongCount += 1;
+        if (name === "足太阴脾经") {
+          img.src = src("s06Wrong");
+          img.style.filter = "";
+        } else {
+          img.src = src("s06Right");
+          img.style.filter = "saturate(0.35) brightness(0.85)";
+        }
+        if (state.s06WrongCount === 1) {
+          line.textContent = "你选的是" + name + "。可以从经脉名称中的脏腑来想想看，再找一次。";
+        } else if (name === "足太阴脾经") {
+          line.textContent = "脾和胃是一对表里，很接近了，再看名字里的脏腑。";
+        } else if (name === "手阳明大肠经") {
+          line.textContent = "“阳明”对了，再看看是手还是足。";
+        } else {
+          line.textContent = "可以从经脉名称中的脏腑来想想看，再找一次。";
+        }
+        next.disabled = true;
+        next.textContent = "选对经脉后继续";
+        next.classList.remove("enabled");
+      }
+      renderMeridians();
+    }
+
+    document.getElementById("s06Next").addEventListener("click", () => {
+      if (!state.s06Correct) return;
+      enterScene07();
+    });
+
+    /* ---------- 場景 07 ---------- */
+    function enterScene07() {
+      showStage("07");
+      state.s07Found = false;
+      state.s07WrongCount = 0;
+      state.s07Seen = new Set();
+      state.s07View = "full";
+      document.getElementById("s07Line").textContent =
+        "你可以转动铜人，看看它经过哪些部位与穴位。请找到我们今天要练习的足三里穴。";
+      document.getElementById("s07Img").src = src("s07Full");
+      document.getElementById("s07Card").classList.add("hidden");
+      document.getElementById("s07Demo").classList.add("hidden");
+      const next = document.getElementById("s07Next");
+      next.disabled = true;
+      next.textContent = "找到足三里后继续";
+      next.classList.remove("enabled");
+      document.querySelectorAll(".view-switch button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === "full");
+      });
+      renderPoints();
+    }
+
+    function renderPoints() {
+      const host = document.getElementById("s07Points");
+      host.innerHTML = "";
+      POINTS.forEach((p) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "point-btn";
+        btn.textContent = p.id;
+        if (state.s07Found && p.id === "足三里") btn.classList.add("correct");
+        else if (state.s07Seen.has(p.id)) btn.classList.add("seen");
+        btn.addEventListener("click", () => onPickPoint(p));
+        host.appendChild(btn);
+      });
+    }
+
+    function onPickPoint(p) {
+      const line = document.getElementById("s07Line");
+      const card = document.getElementById("s07Card");
+      const img = document.getElementById("s07Img");
+      const next = document.getElementById("s07Next");
+      state.s07Seen.add(p.id);
+      card.classList.remove("hidden");
+      card.innerHTML =
+        "<h3>" + p.id + "</h3>" +
+        '<div class="meta">' + p.code + " · 足阳明胃经</div>" +
+        "<div>" + p.brief + "</div>";
+
+      if (p.id === "足三里") {
+        state.s07Found = true;
+        img.src = src("s07St36");
+        line.textContent = "对，找到足三里了！";
+        next.disabled = false;
+        next.textContent = "下一步：到患者身上找";
+        flashNext(next);
+        document.getElementById("s07Demo").classList.add("hidden");
+      } else {
+        state.s07WrongCount += 1;
+        if (p.id === "犊鼻") img.src = src("s07Dubi");
+        else if (state.s07View === "leg") img.src = src("s07Leg");
+        else img.src = src("s07Full");
+        line.textContent = "这是" + p.id + "穴，不是足三里。你可以再找找看。";
+        if (state.s07WrongCount >= 3) {
+          document.getElementById("s07Demo").classList.remove("hidden");
+        }
+      }
+      renderPoints();
+    }
+
+    document.querySelectorAll(".view-switch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.s07Found) return;
+        state.s07View = btn.dataset.view;
+        document.querySelectorAll(".view-switch button").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        const img = document.getElementById("s07Img");
+        if (state.s07View === "leg") img.src = src("s07Leg");
+        else img.src = src("s07Full");
+      });
+    });
+
+    document.getElementById("s07Demo").addEventListener("click", () => {
+      state.s07View = "leg";
+      document.querySelectorAll(".view-switch button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === "leg");
+      });
+      document.getElementById("s07Img").src = src("s07Leg");
+      document.getElementById("s07Line").textContent = "来，我带你看看。就是这里，你点一下。";
+      // 仍由學員自己點
+    });
+
+    document.getElementById("s07Next").addEventListener("click", () => {
+      if (!state.s07Found) return;
+      enterScene08();
+    });
+
+    /* ---------- 場景 08 ---------- */
+    function enterScene08() {
+      showStage("08");
+      const video = document.getElementById("s08Video");
+      const line = document.getElementById("s08Line");
+      line.textContent = "正在播放患者小腿影片…";
+      video.src = src("s08");
+      video.currentTime = 0;
+      const onTime = () => {
+        if (video.currentTime >= 2.8) {
+          line.textContent =
+            "刚才在铜人上找到了足三里，现在换到患者身上试试看。足三里位于膝盖下方凹陷处往下约 3 寸，你还记得怎么用指寸法定位吗？";
+          video.removeEventListener("timeupdate", onTime);
+        }
+      };
+      video.addEventListener("timeupdate", onTime);
+      video.onended = () => enterScene09();
+      video.play().catch(() => {});
+    }
+
+    /* ---------- 場景 09 ---------- */
+    function enterScene09() {
+      showStage("09");
+      state.s09Correct = false;
+      state.s09WrongHistory = [];
+      document.getElementById("s09Line").textContent = "请选出用指寸法量 3 寸的正确方式。";
+      const next = document.getElementById("s09Next");
+      next.disabled = true;
+      next.textContent = "选对方法后继续";
+      next.classList.remove("enabled");
+      document.querySelectorAll(".opt-card").forEach((card) => {
+        card.classList.remove("wrong", "correct", "dim");
+        card.querySelector(".badge").classList.add("hidden");
+        card.disabled = false;
+      });
+    }
+
+    document.querySelectorAll(".opt-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        if (state.s09Correct) return;
+        const opt = card.dataset.opt;
+        const line = document.getElementById("s09Line");
+        const next = document.getElementById("s09Next");
+        document.querySelectorAll(".opt-card").forEach((c) => {
+          if (c !== card) {
+            c.classList.remove("wrong");
+            c.querySelector(".badge").classList.add("hidden");
+          }
+        });
+        if (opt === "C") {
+          state.s09Correct = true;
+          card.classList.add("correct");
+          card.querySelector(".badge").classList.remove("hidden");
+          card.querySelector(".badge").textContent = "✓";
+          document.querySelectorAll(".opt-card").forEach((c) => {
+            if (c !== card) c.classList.add("dim");
+          });
+          line.textContent = "答对了！指寸法要以患者自己的身体比例作为参考。";
+          next.disabled = false;
+          next.textContent = "下一步：认准足三里";
+          flashNext(next);
+        } else {
+          state.s09WrongHistory.push(opt);
+          card.classList.add("wrong");
+          card.querySelector(".badge").classList.remove("hidden");
+          card.querySelector(".badge").textContent = "↻";
+          if (opt === "A") {
+            line.textContent = "这是固定长度的测量方式。不过，指寸法是依人体比例来估算的。再想想看。";
+          } else {
+            line.textContent = "四指并拢的方法没错，但应该用谁的手指来量呢？";
+          }
+        }
+      });
+    });
+
+    document.getElementById("s09Next").addEventListener("click", () => {
+      if (!state.s09Correct) return;
+      enterScene10();
+    });
+
+    /* ---------- 場景 10 ---------- */
+    function enterScene10() {
+      showStage("10");
+      const video = document.getElementById("s10Video");
+      const next = document.getElementById("s10Next");
+      const replay = document.getElementById("s10Replay");
+      const voice = document.getElementById("s10Voice");
+      next.classList.add("hidden");
+      replay.classList.add("hidden");
+      voice.classList.remove("hidden");
+      document.querySelectorAll("#s10Steps .step").forEach((s) => {
+        s.classList.remove("on", "done");
+      });
+      video.src = src("s10");
+      video.currentTime = 0;
+      video.ontimeupdate = () => {
+        const t = video.currentTime;
+        const steps = document.querySelectorAll("#s10Steps .step");
+        steps.forEach((s) => s.classList.remove("on", "done"));
+        if (t >= 0) steps[0].classList.add("on");
+        if (t >= 3.6) {
+          steps[0].classList.add("done");
+          steps[1].classList.add("on");
+        }
+        if (t >= 7.0) {
+          steps[1].classList.add("done");
+          steps[2].classList.add("on");
+        }
+        if (t >= 0.5) voice.classList.remove("hidden");
+      };
+      video.onended = () => {
+        document.querySelectorAll("#s10Steps .step").forEach((s) => {
+          s.classList.add("done");
+          s.classList.remove("on");
+        });
+        voice.classList.add("hidden");
+        next.classList.remove("hidden");
+        replay.classList.remove("hidden");
+        flashNext(next);
+      };
+      video.play().catch(() => {});
+    }
+
+    document.getElementById("s10Replay").addEventListener("click", () => {
+      enterScene10();
+    });
+    document.getElementById("s10Next").addEventListener("click", () => {
+      showStage("later");
+    });
+
+    /* ---------- AI 問答（預設固定句，不接模型） ---------- */
+    function presetsFor(scene) {
+      if (scene === "06") {
+        if (!state.s06Correct) {
+          return [
+            "十二经脉是怎么命名的？",
+            "手经和足经有什么不同？",
+            "经脉和脏腑有什么关系？"
+          ];
+        }
+        return [
+          "胃经还经过身体哪些部位？",
+          "胃不舒服，为什么要扎腿上的穴位？",
+          "“阳明”是什么意思？"
+        ];
+      }
+      if (scene === "07") {
+        if (!state.s07Found) {
+          return ["穴位是什么？", "怎么分辨不同的穴位？", "胃经上有多少个穴位？"];
+        }
+        return ["足三里有什么作用？", "穴位卡上的“ST36”是什么意思？", "胃经上还有哪些常用穴位？"];
+      }
+      if (scene === "09") {
+        return ["“寸”有多长？", "为什么不直接用尺子量？", "膝盖下方的凹陷在哪里？"];
+      }
+      return ["定位动画在讲什么？", "胫骨前缘在哪里？", "外开一横指是什么意思？"];
+    }
+
+    function lockedReply(q) {
+      const text = q || "";
+      if (!state.s06Correct && /胃经|足阳明|哪条经.*胃/.test(text)) {
+        return "先看经脉名称里的脏腑，等一下我们就会一起找。";
+      }
+      if (state.s06Correct && !state.s07Found && /足三里|膝下|三寸|在哪里/.test(text)) {
+        return "等一下我们就会在铜人上一起找。";
+      }
+      if (!state.s09Correct && state.s07Found && /患者.*手|谁的手指|用谁的/.test(text)) {
+        return "等一下我们就会一起找。";
+      }
+      if (state.stage !== "10" && /胫骨|前缘|外开/.test(text)) {
+        return "等一下我们就会一起找。";
+      }
+      if (/症状|胃胀|自己扎|家人|用药|按一按/.test(text)) {
+        return "这是教学模拟，不判断病情。身体不舒服，请找医生面诊。";
+      }
+      return null;
+    }
+
+    function cannedAnswer(q) {
+      const locked = lockedReply(q);
+      if (locked) return locked;
+      if (/命名|名字/.test(q)) return "十二经脉的名字，多半带着手足和脏腑。先从名称里的线索想。";
+      if (/手经|足经/.test(q)) return "手经走在上肢，足经走在下肢。名字里的“手”“足”就是提示。";
+      if (/脏腑|关系/.test(q)) return "许多经脉名称里就有对应的脏腑。看名字，是找对应关系的一条线索。";
+      if (/阳明/.test(q)) return "“阳明”是经脉名称里的一部分。先别急着连到答案穴，我们一步一步来。";
+      if (/穴位是什么|分辨/.test(q)) return "穴位是经脉上的特定位点。先观察位置与名称，再对照今天要找的穴。";
+      if (/ST36/.test(q)) return "ST36 是足三里的国际编号写法。穴位卡上的内容以教材定稿为准。";
+      if (/寸.*多长|尺子/.test(q)) return "指寸法用身体比例估算，不是固定的尺子长度。";
+      if (/凹陷/.test(q)) return "膝盖下方外侧常有一个凹陷，后面定位会用到它。";
+      return "这次练习先不谈这个。请先完成当前这一步。";
+    }
+
+    function openAsk(scene) {
+      state.askScene = scene;
+      const panel = document.getElementById("askPanel");
+      panel.classList.add("open");
+      panel.setAttribute("aria-hidden", "false");
+      const presets = document.getElementById("askPresets");
+      presets.innerHTML = "";
+      presetsFor(scene).forEach((p) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "preset-btn";
+        b.textContent = p;
+        b.addEventListener("click", () => ask(p));
+        presets.appendChild(b);
+      });
+      const chat = document.getElementById("askChat");
+      if (!state.askOpenedOnce) {
+        chat.innerHTML = '<div class="bubble doc">有什么不懂的，都可以问我。也可以点下面的问题。</div>';
+        state.askOpenedOnce = true;
+      }
+      // 場景 10 播放中暫停
+      if (scene === "10") {
+        const v = document.getElementById("s10Video");
+        if (!v.paused) v.pause();
+      }
+    }
+
+    function closeAsk() {
+      const panel = document.getElementById("askPanel");
+      panel.classList.remove("open");
+      panel.setAttribute("aria-hidden", "true");
+      if (state.stage === "10") {
+        const v = document.getElementById("s10Video");
+        if (v && v.paused && !v.ended) v.play().catch(() => {});
+      }
+    }
+
+    function ask(q) {
+      const chat = document.getElementById("askChat");
+      const u = document.createElement("div");
+      u.className = "bubble user";
+      u.textContent = q;
+      chat.appendChild(u);
+      const d = document.createElement("div");
+      d.className = "bubble doc";
+      d.textContent = cannedAnswer(q);
+      chat.appendChild(d);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    ["s06Ask", "s07Ask", "s08Ask", "s09Ask", "s10Ask"].forEach((id) => {
+      document.getElementById(id).addEventListener("click", (e) => {
+        openAsk(e.currentTarget.dataset.scene);
+      });
+    });
+    document.getElementById("askClose").addEventListener("click", closeAsk);
+    document.getElementById("askPanel").addEventListener("click", (e) => {
+      if (e.target.id === "askPanel") closeAsk();
+    });
+    document.getElementById("askSend").addEventListener("click", () => {
+      const input = document.getElementById("askInput");
+      const q = input.value.trim();
+      if (!q) return;
+      ask(q);
+      input.value = "";
+    });
+    document.getElementById("askInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("askSend").click();
+    });
+
+  </script>
+</body>
+</html>
